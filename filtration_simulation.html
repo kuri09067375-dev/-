@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ろ過の粒子モデル（コーヒーシュガーとデンプン）</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+        h2 {
+            color: #333;
+        }
+        p {
+            color: #555;
+            font-size: 14px;
+        }
+        #controls {
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin: 0 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        button:hover {
+            opacity: 0.8;
+        }
+        #btn-sugar { background-color: #8B4513; }
+        #btn-starch { background-color: #777777; }
+        #btn-reset { background-color: #e74c3c; }
+        canvas {
+            border: 2px solid #ccc;
+            background-color: #e0f7fa; /* 水をイメージした背景色 */
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: block;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>ろ過の仕組み：粒子の大きさの比較</h2>
+    <p>ろ紙（グレーの線）のすき間を通れるか、粒の大きさを比較してみよう</p>
+
+    <div id="controls">
+        <button id="btn-sugar" onclick="addSugar()">コーヒーシュガー（小）</button>
+        <button id="btn-starch" onclick="addStarch()">デンプン（大）</button>
+        <button id="btn-reset" onclick="reset()">リセット</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        // Matter.jsのモジュール準備
+        var Engine = Matter.Engine,
+              Render = Matter.Render,
+              Runner = Matter.Runner,
+              Bodies = Matter.Bodies,
+              Composite = Matter.Composite;
+
+        // エンジンの作成
+        var engine = Engine.create();
+        var width = 600;
+        var height = 500;
+
+        // レンダラーの作成
+        var render = Render.create({
+            element: document.getElementById('canvas-container'),
+            engine: engine,
+            options: {
+                width: width,
+                height: height,
+                wireframes: false,
+                background: '#e0f7fa'
+            }
+        });
+
+        // 壁と床の作成（見えない枠組み）
+        var ground = Bodies.rectangle(width/2, height + 25, width, 50, { isStatic: true });
+        var leftWall = Bodies.rectangle(-25, height/2, 50, height, { isStatic: true });
+        var rightWall = Bodies.rectangle(width + 25, height/2, 50, height, { isStatic: true });
+
+        // ろ紙（フィルター）の作成
+        var filterBodies = [];
+        var filterY = 250;
+        var segmentWidth = 30;
+        var gap = 12;
+
+        for (var x = 10; x < width; x += (segmentWidth + gap)) {
+            filterBodies.push(Bodies.rectangle(x, filterY, segmentWidth, 10, {
+                isStatic: true,
+                render: { fillStyle: '#95a5a6' }
+            }));
+        }
+
+        Composite.add(engine.world, [ground, leftWall, rightWall, ...filterBodies]);
+
+        Render.run(render);
+        var runner = Runner.create();
+        Runner.run(runner, engine);
+
+        var particles = [];
+
+        window.addSugar = function() {
+            for (var i = 0; i < 60; i++) {
+                var x = width / 2 + (Math.random() - 0.5) * 150;
+                var y = 50 + (Math.random() - 0.5) * 50;
+                var sugar = Bodies.circle(x, y, 4, {
+                    restitution: 0.4,
+                    render: { fillStyle: '#8B4513' }
+                });
+                particles.push(sugar);
+                Composite.add(engine.world, sugar);
+            }
+        };
+
+        window.addStarch = function() {
+            for (var i = 0; i < 20; i++) {
+                var x = width / 2 + (Math.random() - 0.5) * 150;
+                var y = 50 + (Math.random() - 0.5) * 50;
+                var starch = Bodies.circle(x, y, 16, {
+                    restitution: 0.1,
+                    render: { fillStyle: '#ffffff', strokeStyle: '#cccccc', lineWidth: 1 }
+                });
+                particles.push(starch);
+                Composite.add(engine.world, starch);
+            }
+        };
+
+        window.reset = function() {
+            Composite.remove(engine.world, particles);
+            particles = [];
+        };
+    </script>
+</body>
+</html>
